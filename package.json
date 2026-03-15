@@ -1,7 +1,7 @@
 {
   "name": "@zakkster/lite-ticker",
   "author": "Zahary Shinikchiev <shinikchiev@yahoo.com>",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Zero-dependency RAF scheduler with game-pausable timers, fixed-timestep physics, and tab-switch guard.",
   "type": "module",
   "main": "Ticker.js",
@@ -35,6 +35,15 @@
     "lightweight"
   ],
   "license": "MIT",
+  "homepage": "https://github.com/PeshoVurtoleta/lite-ticker#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PeshoVurtoleta/lite-ticker.git"
+  },
+  "bugs": {
+    "url": "https://github.com/PeshoVurtoleta/lite-ticker/issues",
+    "email": "shinikchiev@yahoo.com"
+  },
   "devDependencies": {
     "vitest": "^1.0.0"
   },
