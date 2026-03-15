@@ -2,6 +2,8 @@
 
 [![npm version](https://img.shields.io/npm/v/@zakkster/lite-ticker.svg?style=for-the-badge&color=latest)](https://www.npmjs.com/package/@zakkster/lite-ticker)
 [![npm bundle size](https://img.shields.io/bundlephobia/minzip/@zakkster/lite-ticker?style=for-the-badge)](https://bundlephobia.com/result?p=@zakkster/lite-ticker)
+[![npm downloads](https://img.shields.io/npm/dm/@zakkster/lite-ticker?style=for-the-badge&color=blue)](https://www.npmjs.com/package/@zakkster/lite-ticker)
+[![npm total downloads](https://img.shields.io/npm/dt/@zakkster/lite-ticker?style=for-the-badge&color=blue)](https://www.npmjs.com/package/@zakkster/lite-ticker)
 ![TypeScript](https://img.shields.io/badge/TypeScript-Types-informational)
 ![Zero Dependencies](https://img.shields.io/badge/dependencies-0-brightgreen)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](https://opensource.org/licenses/MIT)
