@@ -1,8 +1,8 @@
 {
   "name": "@zakkster/lite-ticker",
   "author": "Zahary Shinikchiev <shinikchiev@yahoo.com>",
-  "version": "1.0.2",
-  "description": "Zero-dependency RAF scheduler with game-pausable timers, fixed-timestep physics, and tab-switch guard.",
+  "version": "1.0.3",
+  "description": "Zero-dependency RAF scheduler with game-pausable timers, fixed-timestep physics, profiler hooks, and tab-switch guard.",
   "type": "module",
   "main": "Ticker.js",
   "types": "Ticker.d.ts",
@@ -21,7 +21,9 @@
   ],
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "bundle-check": "npx esbuild Ticker.js --bundle --format=esm --outfile=test-bundle.js",
+    "prepublishOnly": "npm run test && npm run bundle-check"
   },
   "keywords": [
     "raf",
@@ -33,6 +35,7 @@
     "fixed-timestep",
     "physics",
     "animation",
+    "profiler",
     "lightweight"
   ],
   "license": "MIT",

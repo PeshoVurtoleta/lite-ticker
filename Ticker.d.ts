@@ -12,6 +12,9 @@ export interface TickerOptions {
 /** Disposer function — call to remove a task or cancel a timer. */
 export type Disposer = () => void;
 
+/** Profiler hook — fires at frame start or frame end during active frames. */
+export type FrameHook = (() => void) | null;
+
 export class Ticker {
     /** Whether the ticker is currently running. */
     readonly running: boolean;
@@ -21,6 +24,22 @@ export class Ticker {
     readonly accumulator: number;
     /** Total elapsed game time in ms (excludes paused time). */
     readonly time: number;
+
+    /**
+     * Profiler hook fired at the absolute start of every active frame,
+     * before dt is calculated and before any tasks or timers run.
+     * Assign a function to enable; assign `null` to disable.
+     * Does not fire when the ticker is paused or destroyed.
+     */
+    onFrameStart: FrameHook;
+
+    /**
+     * Profiler hook fired at the absolute end of every active frame,
+     * after all per-frame tasks and timer callbacks have run.
+     * Assign a function to enable; assign `null` to disable.
+     * Does not fire when the ticker is paused or destroyed.
+     */
+    onFrameEnd: FrameHook;
 
     constructor(options?: TickerOptions);
 

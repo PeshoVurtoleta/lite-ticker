@@ -10,6 +10,7 @@
  * - once() for single-frame tasks
  * - Game time tracking (time elapsed since start, pauses excluded)
  * - Tab-switch guard (caps dt to prevent physics explosions)
+ * - Profiler hooks (onFrameStart / onFrameEnd) for performance instrumentation
  * - Clean add/remove via returned disposer functions
  * - Zero dependencies
  */
@@ -39,6 +40,24 @@ export class Ticker {
 
         /** @type {Set<{fn: Function, delay: number, elapsed: number, repeat: boolean}>} */
         this._timers = new Set();
+
+        /**
+         * Profiler hook fired at the absolute start of every active frame,
+         * before dt is calculated and before any tasks or timers run.
+         * Assign a function to enable; assign `null` to disable.
+         * Hooks do not fire when the ticker is paused or destroyed.
+         * @type {(() => void) | null}
+         */
+        this.onFrameStart = null;
+
+        /**
+         * Profiler hook fired at the absolute end of every active frame,
+         * after all per-frame tasks and timer callbacks have run.
+         * Assign a function to enable; assign `null` to disable.
+         * Hooks do not fire when the ticker is paused or destroyed.
+         * @type {(() => void) | null}
+         */
+        this.onFrameEnd = null;
 
         this._tick = this._tick.bind(this);
     }
@@ -125,6 +144,9 @@ export class Ticker {
     _tick(currentTime) {
         if (!this.running) return;
 
+        // 🔧 Profiler Hook: Absolute start of the frame
+        if (this.onFrameStart) this.onFrameStart();
+
         let dt = currentTime - this._lastTime;
         this._lastTime = currentTime;
 
@@ -162,6 +184,9 @@ export class Ticker {
                 }
             }
         }
+
+        // 🔧 Profiler Hook: Absolute end of the frame (captures all timer executions too)
+        if (this.onFrameEnd) this.onFrameEnd();
 
         this._rafId = requestAnimationFrame(this._tick);
     }

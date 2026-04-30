@@ -17,6 +17,7 @@ One `requestAnimationFrame` loop to rule them all — per-frame tasks, timeouts,
 - **Variable or fixed-timestep loops** — choose per game
 - **Game-pausable setTimeout / setInterval** — tied to RAF, not wall clock
 - **Tab-switch guard** — caps dt to prevent physics explosions after background
+- **Profiler hooks** — `onFrameStart` / `onFrameEnd` for performance instrumentation
 - **Disposer pattern** — every add/setTimeout/setInterval returns a cleanup function
 - **Snapshot-safe timer iteration** — callbacks can safely add/remove timers mid-frame
 - **Zero dependencies, < 1 KB**
@@ -130,6 +131,38 @@ When a user switches tabs and comes back 5 seconds later, the raw `dt` would be 
 
 lite-ticker caps `dt` at `maxDt` (default: 100ms). After the cap, `dt` falls back to `fixedStep` (or 16.66ms if variable), producing one normal-looking frame instead of a physics explosion.
 
+## Profiler Hooks
+
+Two optional hooks let you instrument frame timing without modifying your tasks:
+
+- **`onFrameStart`** — fires at the absolute start of every active frame, *before* dt is calculated and *before* any tasks or timers run.
+- **`onFrameEnd`** — fires at the absolute end of every active frame, *after* all tasks and timer callbacks have run. This means it captures the full cost of the frame, including any work triggered by `setTimeout` / `setInterval`.
+
+Both default to `null` (zero overhead when unused). Hooks do not fire while the ticker is paused or destroyed.
+
+```javascript
+const ticker = new Ticker();
+
+// Use the browser Performance API to record frame work
+ticker.onFrameStart = () => performance.mark('frame-start');
+ticker.onFrameEnd = () => {
+    performance.mark('frame-end');
+    performance.measure('frame', 'frame-start', 'frame-end');
+};
+
+ticker.start();
+
+// Or roll your own:
+let frames = 0;
+ticker.onFrameEnd = () => { frames++; };
+
+// Disable later by reassigning null:
+ticker.onFrameStart = null;
+ticker.onFrameEnd = null;
+```
+
+> **Note:** Hooks are called synchronously inline with the frame. Keep them cheap — a thrown error will break the RAF chain, same as throwing inside a task.
+
 ## Timer Safety
 
 Timer callbacks can safely add or remove other timers during execution — the timer set is snapshotted before iteration. Intervals carry over their remainder for drift-free scheduling (`elapsed %= delay`).
@@ -137,13 +170,16 @@ Timer callbacks can safely add or remove other timers during execution — the t
 ## TypeScript
 
 ```typescript
-import { Ticker, type TickerOptions, type Disposer } from '@zakkster/lite-ticker';
+import { Ticker, type TickerOptions, type Disposer, type FrameHook } from '@zakkster/lite-ticker';
 
 const ticker = new Ticker({ fixedStep: 16.66 });
 
 const remove: Disposer = ticker.add((dt: number) => {
     // fully typed
 });
+
+const onStart: FrameHook = () => performance.mark('frame-start');
+ticker.onFrameStart = onStart;
 ```
 
 ## License

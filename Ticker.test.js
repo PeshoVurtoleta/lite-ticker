@@ -7,8 +7,20 @@ describe('⏱️ Ticker', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         let rafId = 1;
+
+        // 🔧 Fix: Polyfill browser APIs for the Node testing environment before spying
+        if (typeof globalThis.requestAnimationFrame === 'undefined') {
+            globalThis.requestAnimationFrame = () => {};
+            globalThis.cancelAnimationFrame = () => {};
+        }
+
         vi.spyOn(globalThis, 'requestAnimationFrame').mockImplementation(() => rafId++);
         vi.spyOn(globalThis, 'cancelAnimationFrame').mockImplementation(() => {});
+
+        // performance.now is usually in Node 16+, but we can be safe here too
+        if (typeof globalThis.performance === 'undefined') {
+            globalThis.performance = { now: () => 0 };
+        }
         vi.spyOn(performance, 'now').mockReturnValue(0);
     });
 
@@ -45,6 +57,12 @@ describe('⏱️ Ticker', () => {
         it('starts not running', () => {
             ticker = new Ticker();
             expect(ticker.running).toBe(false);
+        });
+
+        it('initializes profiler hooks to null', () => {
+            ticker = new Ticker();
+            expect(ticker.onFrameStart).toBeNull();
+            expect(ticker.onFrameEnd).toBeNull();
         });
     });
 
@@ -462,6 +480,126 @@ describe('⏱️ Ticker', () => {
 
             // _tick won't run while paused, so time should not change
             expect(ticker.time).toBe(timeBefore);
+        });
+    });
+
+    // ═══════════════════════════════════════════════
+    //  Profiler Hooks
+    // ═══════════════════════════════════════════════
+
+    describe('profiler hooks', () => {
+        it('fires onFrameStart at the absolute start of an active frame', () => {
+            ticker = new Ticker();
+            const start = vi.fn();
+            ticker.onFrameStart = start;
+            ticker.start();
+
+            frame(16.66);
+            expect(start).toHaveBeenCalledTimes(1);
+        });
+
+        it('fires onFrameEnd at the absolute end of an active frame', () => {
+            ticker = new Ticker();
+            const end = vi.fn();
+            ticker.onFrameEnd = end;
+            ticker.start();
+
+            frame(16.66);
+            expect(end).toHaveBeenCalledTimes(1);
+        });
+
+        it('fires onFrameStart before tasks, onFrameEnd after tasks', () => {
+            ticker = new Ticker();
+            const order = [];
+            ticker.onFrameStart = () => order.push('start');
+            ticker.onFrameEnd = () => order.push('end');
+            ticker.add(() => order.push('task'));
+            ticker.start();
+
+            frame(16.66);
+            expect(order).toEqual(['start', 'task', 'end']);
+        });
+
+        it('fires onFrameEnd after timer callbacks (captures timer cost)', () => {
+            ticker = new Ticker();
+            const order = [];
+            ticker.onFrameEnd = () => order.push('end');
+            ticker.setTimeout(() => order.push('timer'), 50);
+            ticker.start();
+
+            frame(60); // crosses the timer threshold
+            expect(order).toEqual(['timer', 'end']);
+        });
+
+        it('does not fire when ticker is paused', () => {
+            ticker = new Ticker();
+            const start = vi.fn();
+            const end = vi.fn();
+            ticker.onFrameStart = start;
+            ticker.onFrameEnd = end;
+
+            // Not started — frame() returns early
+            frame(16.66);
+            expect(start).not.toHaveBeenCalled();
+            expect(end).not.toHaveBeenCalled();
+        });
+
+        it('does not fire when ticker is destroyed', () => {
+            ticker = new Ticker();
+            const start = vi.fn();
+            const end = vi.fn();
+            ticker.onFrameStart = start;
+            ticker.onFrameEnd = end;
+            ticker.start();
+            ticker.destroy();
+
+            // After destroy, running is false → _tick early-returns
+            frame(16.66);
+            expect(start).not.toHaveBeenCalled();
+            expect(end).not.toHaveBeenCalled();
+        });
+
+        it('can be disabled by reassigning to null', () => {
+            ticker = new Ticker();
+            const start = vi.fn();
+            ticker.onFrameStart = start;
+            ticker.start();
+
+            frame(16.66);
+            expect(start).toHaveBeenCalledTimes(1);
+
+            ticker.onFrameStart = null;
+            ticker._lastTime = 16.66;
+            frame(33.32);
+            expect(start).toHaveBeenCalledTimes(1); // not called again
+        });
+
+        it('only one hook needs to be set (other can stay null)', () => {
+            ticker = new Ticker();
+            const end = vi.fn();
+            ticker.onFrameEnd = end;
+            ticker.start();
+
+            // onFrameStart is null — should not throw
+            expect(() => frame(16.66)).not.toThrow();
+            expect(end).toHaveBeenCalledTimes(1);
+        });
+
+        it('fires once per frame in fixed-step mode (not per sub-step)', () => {
+            ticker = new Ticker({ fixedStep: 10 });
+            const start = vi.fn();
+            const end = vi.fn();
+            const task = vi.fn();
+            ticker.onFrameStart = start;
+            ticker.onFrameEnd = end;
+            ticker.add(task);
+            ticker.start();
+
+            // 35ms frame = 3 task sub-steps, but only 1 frame
+            frame(35);
+            expect(task).toHaveBeenCalledTimes(3);
+            expect(start).toHaveBeenCalledTimes(1);
+            expect(end).toHaveBeenCalledTimes(1);
         });
     });
 
